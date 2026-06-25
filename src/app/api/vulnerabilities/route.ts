@@ -20,26 +20,15 @@ export async function POST(req: NextRequest) {
 
     const octokit = new Octokit({ auth: token });
 
-    const alerts: DependabotAlert[] = [];
-    let page = 1;
-
-    while (true) {
-      const { data } = await octokit.request(
-        "GET /repos/{owner}/{repo}/dependabot/alerts",
-        {
-          owner,
-          repo,
-          per_page: 100,
-          page,
-          state: "open,dismissed,fixed",
-        }
-      );
-
-      if (!data || data.length === 0) break;
-      alerts.push(...(data as unknown as DependabotAlert[]));
-      if (data.length < 100) break;
-      page++;
-    }
+    const alerts = (await octokit.paginate(
+      "GET /repos/{owner}/{repo}/dependabot/alerts",
+      {
+        owner,
+        repo,
+        per_page: 100,
+        state: "open,dismissed,fixed",
+      }
+    )) as unknown as DependabotAlert[];
 
     const summary: VulnerabilitySummary = {
       total: alerts.length,
